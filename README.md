@@ -11,6 +11,7 @@ Shop traffic ──► Main database ──► Monitor ──► AI agent ──
                                                        └──── retry ───────────┘
 ```
 
+
 ---
 
 ## Quick start (about 5 minutes)
