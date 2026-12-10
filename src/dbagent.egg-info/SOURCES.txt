@@ -1,5 +1,8 @@
 README.md
 pyproject.toml
+src/dashboard/__init__.py
+src/dashboard/app.py
+src/dashboard/services.py
 src/dbagent/__init__.py
 src/dbagent.egg-info/PKG-INFO
 src/dbagent.egg-info/SOURCES.txt
@@ -36,6 +39,7 @@ tests/test_agent.py
 tests/test_apply_fix.py
 tests/test_architecture.py
 tests/test_config.py
+tests/test_dashboard_services.py
 tests/test_detector.py
 tests/test_explain.py
 tests/test_fix_proposer.py

@@ -10,3 +10,5 @@ __pycache__/
 
 # Test tool cache
 .pytest_cache/
+# Reports the agent writes on every run (generated output)
+reports/

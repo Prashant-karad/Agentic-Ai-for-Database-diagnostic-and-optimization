@@ -46,7 +46,7 @@ class MockMainDatabase:
         self.index_becomes_valid = index_becomes_valid
         self.autocommit_statements: list[str] = []
 
-    def execute_autocommit(self, sql: str, params=None) -> None:
+    def execute_autocommit(self, sql: str, params=None, timeout_ms=None) -> None:
         self.autocommit_statements.append(sql)
 
     def fetch_one(self, sql: str, params=None) -> dict:

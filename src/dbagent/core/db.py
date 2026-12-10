@@ -12,12 +12,13 @@ class Database:
         self.name = name
         self.statement_timeout_ms = statement_timeout_ms
 
-    def _connect(self, autocommit: bool = False) -> psycopg.Connection:
+    def _connect(self, autocommit: bool = False, timeout_ms: int | None = None) -> psycopg.Connection:
+        timeout_ms = self.statement_timeout_ms if timeout_ms is None else timeout_ms
         return psycopg.connect(
             self.url,
             row_factory=dict_row,
             connect_timeout=5,
-            options=f"-c statement_timeout={self.statement_timeout_ms}",
+            options=f"-c statement_timeout={timeout_ms}",
             autocommit=autocommit,
         )
 
@@ -36,7 +37,13 @@ class Database:
         with self._connect() as conn:
             conn.execute(sql, params)
 
-    def execute_autocommit(self, sql: str, params: tuple | dict | None = None) -> None:
-        """Run one statement outside a transaction (CREATE INDEX CONCURRENTLY needs this)."""
-        with self._connect(autocommit=True) as conn:
+    def execute_autocommit(
+        self, sql: str, params: tuple | dict | None = None, timeout_ms: int | None = None
+    ) -> None:
+        """Run one statement outside a transaction (CREATE INDEX CONCURRENTLY needs this).
+
+        timeout_ms overrides the usual statement timeout: building an index on a big,
+        busy table can take longer than an ordinary query is allowed to.
+        """
+        with self._connect(autocommit=True, timeout_ms=timeout_ms) as conn:
             conn.execute(sql, params)

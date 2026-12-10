@@ -93,3 +93,20 @@ def test_summary_is_sorted_slowest_first():
     stats.record("slow", 90.0)
 
     assert [s.name for s in stats.summary()] == ["slow", "fast"]
+
+# ---------- LatencyStats age limit ----------
+
+def test_stats_leave_out_requests_older_than_max_age():
+    from shopsim.stats import LatencyStats
+
+    now = [100.0]
+    stats = LatencyStats(max_age_s=10, clock=lambda: now[0])
+    stats.record("my_orders", 500.0)
+    now[0] = 105.0
+    stats.record("my_orders", 1.0)
+
+    assert stats.summary()[0].p95_ms == 500.0      # both still recent
+    now[0] = 112.0
+    [summary] = stats.summary()
+    assert summary.p95_ms == 1.0                   # the slow one aged out
+    assert summary.calls == 2                      # totals still count everything

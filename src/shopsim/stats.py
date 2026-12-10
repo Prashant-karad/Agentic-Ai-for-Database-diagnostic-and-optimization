@@ -1,7 +1,9 @@
 """Collect how long each shop action took, as seen by the customer."""
 
 import threading
+import time
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 
 
@@ -29,11 +31,16 @@ class LatencyStats:
     """Thread-safe store of recent request times per action.
 
     Averages use only the most recent `window` requests per action, so the
-    numbers react quickly when something gets slower or faster.
+    numbers react quickly when something gets slower or faster. With `max_age_s`
+    set, requests older than that many seconds are also left out, so the numbers
+    recover within seconds once a problem is fixed.
     """
 
-    def __init__(self, window: int = 500):
+    def __init__(self, window: int = 500, max_age_s: float | None = None,
+                 clock: Callable[[], float] = time.monotonic):
         self._window = window
+        self._max_age_s = max_age_s
+        self._clock = clock
         self._lock = threading.Lock()
         self._recent: dict[str, deque] = {}
         self._calls: dict[str, int] = {}
@@ -45,14 +52,15 @@ class LatencyStats:
             if not ok:
                 self._errors[action] = self._errors.get(action, 0) + 1
                 return
-            self._recent.setdefault(action, deque(maxlen=self._window)).append(duration_ms)
+            self._recent.setdefault(action, deque(maxlen=self._window)).append((self._clock(), duration_ms))
 
     def summary(self) -> list[ActionSummary]:
         """One summary per action, slowest (p95) first."""
+        oldest = None if self._max_age_s is None else self._clock() - self._max_age_s
         with self._lock:
             summaries = []
             for name, calls in self._calls.items():
-                recent = list(self._recent.get(name, []))
+                recent = [ms for at, ms in self._recent.get(name, []) if oldest is None or at >= oldest]
                 summaries.append(
                     ActionSummary(
                         name=name,

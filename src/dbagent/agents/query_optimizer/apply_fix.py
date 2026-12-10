@@ -16,6 +16,10 @@ from dbagent.agents.query_optimizer.sandbox import SandboxResult, get_index_name
 from dbagent.core.db import Database
 
 
+# Building an index on a large, busy table can take minutes; ordinary queries get 30 s.
+INDEX_BUILD_TIMEOUT_MS = 15 * 60 * 1000
+
+
 class ApplyError(Exception):
     """Raised when an approved fix could not be applied correctly."""
 
@@ -80,9 +84,9 @@ def apply_fix_to_main(main_db: Database, fix_sql: str) -> str:
     index_name = get_index_name(fix_sql)
 
     # CONCURRENTLY cannot run inside a transaction, so this needs autocommit.
-    main_db.execute_autocommit(concurrent_sql)
+    main_db.execute_autocommit(concurrent_sql, timeout_ms=INDEX_BUILD_TIMEOUT_MS)
 
     if not is_index_valid(main_db, index_name):
-        main_db.execute_autocommit(rollback_sql(fix_sql))
+        main_db.execute_autocommit(rollback_sql(fix_sql), timeout_ms=INDEX_BUILD_TIMEOUT_MS)
         raise ApplyError(f"Index {index_name} was not built correctly and has been removed.")
     return concurrent_sql

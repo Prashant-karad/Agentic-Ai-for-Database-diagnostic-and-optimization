@@ -22,7 +22,7 @@ class TrafficGenerator:
         self.pause_ms = pause_ms
         self.seed = seed
         self.mode = "normal"
-        self.stats = LatencyStats()
+        self.stats = LatencyStats(max_age_s=10)  # last 10 s: charts react quickly
         self._target_users = 0
         self._threads: list[threading.Thread] = []
         self._stop = threading.Event()
